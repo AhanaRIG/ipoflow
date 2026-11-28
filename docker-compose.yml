@@ -1,0 +1,83 @@
+# Local environment: Postgres + an SQS-compatible queue (ElasticMQ) + the app processes.
+# Start everything:  docker compose up --build
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://ipoflow:ipoflow@db:5432/ipoflow
+  JWT_SECRET: local-dev-secret
+  ADMIN_API_KEY: dev-admin-key
+  PROVIDER_WEBHOOK_SECRET: dev-provider-secret
+  QUEUE_BACKEND: sqs
+  SQS_ENDPOINT_URL: http://queue:9324
+  AWS_ACCESS_KEY_ID: local
+  AWS_SECRET_ACCESS_KEY: local
+  AWS_REGION: ap-south-1
+  PROVIDER_AUTO_CALLBACK: "true"
+  PROVIDER_CALLBACK_URL: http://api:8000/provider/callback
+  PROVIDER_FAILURE_RATE: "0.0"
+  PROVIDER_EXPIRE_RATE: "0.0"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ipoflow
+      POSTGRES_PASSWORD: ipoflow
+      POSTGRES_DB: ipoflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ipoflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  queue:
+    image: softwaremill/elasticmq-native
+    ports:
+      - "9324:9324" # SQS API
+      - "9325:9325" # web UI to look at queues and messages
+
+  migrate:
+    build: .
+    command: alembic upgrade head
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    environment: *app-env
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      queue:
+        condition: service_started
+
+  publisher:
+    build: .
+    command: python -m app.worker.outbox_publisher
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      queue:
+        condition: service_started
+    restart: on-failure
+
+  worker:
+    build: .
+    command: python -m app.worker.mandate_worker
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      queue:
+        condition: service_started
+    restart: on-failure
+
+volumes:
+  pgdata:
