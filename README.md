@@ -7,6 +7,10 @@ It is not a real exchange, broker or bank: no real money, UPI or IPO application
 **Stack:** Python 3.12 · FastAPI · SQLAlchemy 2.0 · Alembic · PostgreSQL · SQS (ElasticMQ locally) ·
 Docker Compose · pytest · GitHub Actions · Locust · Terraform (starter)
 
+## Live API Documentation
+
+- [Swagger UI – Explore API Endpoints](http://ipoflow-dev-395074011.ap-south-1.elb.amazonaws.com/docs)
+- 
 ## What it does
 
 ```
