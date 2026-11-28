@@ -1,18 +1,27 @@
-# Terraform (starter)
+# Terraform: IPOFlow on AWS
 
-Only the cheap, near-free pieces so far: SQS queue + DLQ, an ECR repository, a budget alert.
-Networking (VPC, ALB), ECS and RDS come later, as separate files, one at a time.
+Creates a small but real environment: VPC, ALB, ECS Fargate (API, publisher, worker), RDS PostgreSQL,
+SQS + DLQ, ECR, IAM roles, SSM secrets, CloudWatch dashboard and alarms, SNS alerts, auto scaling
+and a budget alert.
 
-> These files were written without access to `terraform`, so they are **not validated yet**.
-> Run `terraform init && terraform validate` first and fix anything it reports.
+> Written without access to `terraform` or AWS, so it is **not validated**. Run `terraform fmt` and
+> `terraform validate` first and fix what they report (paste errors to me if stuck).
 
-```bash
-cd infra/terraform
-terraform init
-terraform validate
-terraform plan -var alert_email=you@example.com     # free - changes nothing
-terraform apply -var alert_email=you@example.com    # only when you mean to
-terraform destroy -var alert_email=you@example.com  # always end a session with this
-```
+Follow the step-by-step runbook in [`docs/aws-deploy.md`](../../docs/aws-deploy.md).
+In short: `init` -> `apply -target` ECR -> push image -> `apply` -> demo + screenshots -> **`destroy`**.
 
-Plan: validate and plan as often as you like; apply only for short sessions; destroy afterwards.
+| File | What it defines |
+|---|---|
+| `network.tf` | VPC, 2 public + 2 private subnets, internet gateway, route tables (no NAT gateway) |
+| `security.tf` | Security groups: internet -> ALB -> app -> database |
+| `alb.tf` | Application Load Balancer, target group, health check on `/health` |
+| `ecs.tf` | Cluster, 3 task definitions and services (api, publisher, worker) |
+| `autoscaling.tf` | CPU target-tracking scaling for the API |
+| `rds.tf` | PostgreSQL 16 single-AZ in private subnets |
+| `sqs.tf` | Events queue + dead-letter queue |
+| `ecr.tf` | Image repository |
+| `iam.tf` | Execution role + separate least-privilege task roles |
+| `ssm.tf` | Generated secrets stored as SecureString parameters |
+| `monitoring.tf` | Log group, SNS alerts, 5 alarms, dashboard |
+| `budget.tf` | Monthly budget with email alert |
+| `outputs.tf` | URLs and names you need for the demo |

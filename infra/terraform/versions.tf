@@ -4,11 +4,16 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 5.0"
+      version = "~> 5.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.5"
     }
   }
 
-  # Start with local state. Move to an S3 backend later (bucket + DynamoDB or S3 lockfile).
+  # State is local for now (terraform.tfstate, git-ignored). It contains generated passwords,
+  # so never commit it. A production setup would use an encrypted S3 backend with locking.
 }
 
 provider "aws" {
