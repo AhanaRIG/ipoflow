@@ -30,10 +30,10 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "unhealthy_hosts" {
-  alarm_name          = "${local.name}-unhealthy-api-tasks"
-  alarm_description   = "The load balancer sees unhealthy API tasks"
-  namespace           = "AWS/ApplicationELB"
-  metric_name         = "UnHealthyHostCount"
+  alarm_name        = "${local.name}-unhealthy-api-tasks"
+  alarm_description = "The load balancer sees unhealthy API tasks"
+  namespace         = "AWS/ApplicationELB"
+  metric_name       = "UnHealthyHostCount"
   dimensions = {
     LoadBalancer = aws_lb.main.arn_suffix
     TargetGroup  = aws_lb_target_group.api.arn_suffix
